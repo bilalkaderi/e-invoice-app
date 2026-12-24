@@ -6,7 +6,7 @@ import {createCustomer} from "@/app/actions";
 export default function CustomerForm(){
     const [state, formAction, pending]= useActionState(createCustomer, {message:""});
     return(
-        <form className="mt-4 flex gap-2"
+        <form className="mt-4 grid max-w-md gap-2"
                 action={formAction}
                 >
                 <input
@@ -18,6 +18,27 @@ export default function CustomerForm(){
                     className="rounded border p-2"
                     placeholder="City"
                     name="city"
+                />
+                <input
+                    className="rounded border p-2"
+                    placeholder="Customer's Email"
+                    name="email"
+                    type="email"
+                />
+                <input
+                    className="rounded border p-2"
+                    placeholder="Street Address"
+                    name="street"
+                />
+                <input
+                    className="rounded border p-2"
+                    placeholder="Postal Code"
+                    name="postalCode"
+                />
+                <input
+                    className="rounded border p-2"
+                    placeholder="Buyer Reference"
+                    name="buyerReference"
                 />
                 <p className="text-red-600" aria-live="polite">
                     {state.message}

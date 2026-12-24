@@ -14,8 +14,13 @@ datasource db {
 
 
 model Customer {
-  id        Int      @id @default(autoincrement())
-  name      String
-  city      String
+  id             Int      @id @default(autoincrement())
+  name           String
+  city           String
+  street         String
+  countryCode    String  @default("DE")
+  postalCode     String
+  email          String
+  buyerReference String
   createdAt DateTime @default(now())
 }
