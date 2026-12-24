@@ -9,13 +9,11 @@ type Customer={
   city: string;
 };
 
-const initialCustomers: Customer[] =[
-  { id:1, name: "Bäckerei Sonnenschein", city: "Berlin" },
-  { id:2, name: "Ali Markt", city: "Hamburg" },
-  { id:3, name: "superMedia", city: "München" }
-];
+type CustomerListProps ={
+  initialCustomers: Customer[];
+};
 
-export default function CustomerList(){
+export default function CustomerList({ initialCustomers }: CustomerListProps){
     const[customers, setCustomers] =useState(initialCustomers);
     const [name, setName] = useState("");
     const [city, setCity] = useState("");

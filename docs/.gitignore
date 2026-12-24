@@ -1,2 +1,6 @@
 NOTES.private.md
 PROJECT_PLAN.md
+.agents/
+.claude/
+.windsurf/
+skills-lock.json
