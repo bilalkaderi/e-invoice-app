@@ -12,29 +12,69 @@ datasource db {
   provider = "postgresql"
 }
 
-
 model Customer {
   id             Int      @id @default(autoincrement())
   name           String
   city           String
   street         String
-  countryCode    String  @default("DE")
+  countryCode    String   @default("DE")
   postalCode     String
   email          String
   buyerReference String
-  createdAt DateTime @default(now())
+  createdAt      DateTime @default(now())
+
+  invoices Invoice[]
 }
 
 model Company {
+  id          Int    @id @default(autoincrement())
+  name        String
+  email       String
+  city        String
+  street      String
+  countryCode String @default("DE")
+  postalCode  String
+  vatId       String
+  phone       String
+  contactName String
+  iban        String
+
+  invoices Invoice[]
+}
+
+enum InvoiceStatus {
+  draft
+  finalised
+  paid
+}
+
+model Invoice {
+  id           Int           @id @default(autoincrement())
+  number       String?
+  status       InvoiceStatus @default(draft)
+  issueDate    DateTime?     @db.Date
+  dueDate      DateTime?     @db.Date
+  deliveryDate DateTime      @db.Date
+  paidAt       DateTime?
+  createdAt    DateTime      @default(now())
+
+  companyId  Int
+  company    Company  @relation(fields: [companyId], references: [id])
+  customerId Int
+  customer   Customer @relation(fields: [customerId], references: [id])
+
+  items InvoiceItem[]
+
+  @@unique([companyId, number])
+}
+
+model InvoiceItem {
   id             Int     @id @default(autoincrement())
-  name           String
-  email          String
-  city           String
-  street         String
-  countryCode    String  @default("DE")
-  postalCode     String
-  vatId          String
-  phone          String
-  contactName    String
-  iban           String
+  description    String
+  quantity       Decimal @db.Decimal(10, 2)
+  unitPriceCents Int
+  vatRate        Int
+
+  invoiceId Int
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
 }
