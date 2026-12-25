@@ -38,6 +38,7 @@ model Company {
   phone       String
   contactName String
   iban        String
+  lastInvoiceNumber Int @default(0)
 
   invoices Invoice[]
 }
