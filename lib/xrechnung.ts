@@ -6,6 +6,21 @@ export type InvoiceLine={
     vatRate: number;
 };
 
+export type Party={
+    name: string;
+    street: string;
+    postalCode: string;
+    city:string;
+    countryCode: string;
+    email: string;
+};
+
+export type Seller = Party & {
+    vatId: string;
+    phone: string;
+    contactName: string;    
+};
+
 export function formatCents(cents: number): string{
     const euros = cents / 100;
     return euros.toFixed(2);
@@ -23,6 +38,7 @@ export function netTotalCents(lines: InvoiceLine[]): number{
     return lines.reduce((sum, line) => sum + lineTotalCents(line), 0);
 };
 
+
 export function escapeXml(text: string): string{
     return text
         .replaceAll("&", "&amp;")
@@ -30,20 +46,20 @@ export function escapeXml(text: string): string{
         .replaceAll(">", "&gt;")
 };
 
-export type Party={
-    name: string;
-    street: string;
-    postalCode: string;
-    city:string;
-    countryCode: string;
-    email: string;
+
+export type Invoice={
+    number: string;
+    issueDate: string;
+    dueDate: string;
+    deliveryDate: string;
+    buyerReference: string;
+    iban: string;
+    vatRate: number;
+    seller: Seller;
+    buyer: Party;
+    lines: InvoiceLine[];
 };
 
-export type Seller = Party & {
-    vatId: string;
-    phone: string;
-    contactName: string;    
-};
 
 export function addressXml(party: Party): string{
     return `<cac:PostalAddress>
@@ -99,3 +115,53 @@ export function lineXml(line: InvoiceLine, index: number): string{
     <cac:Price><cbc:PriceAmount currencyID="EUR">${formatCents(line.unitPriceCents)}</cbc:PriceAmount></cac:Price>
   </cac:InvoiceLine>`
 };
+
+export function totalsXml(lines: InvoiceLine[], vatRate: number): string{
+    const net = netTotalCents(lines);
+    const vat = vatCents(net, vatRate);
+    const gross = net + vat;
+    return `<cac:TaxTotal>
+    <cbc:TaxAmount currencyID="EUR">${formatCents(vat)}</cbc:TaxAmount>
+    <cac:TaxSubtotal>
+      <cbc:TaxableAmount currencyID="EUR">${formatCents(net)}</cbc:TaxableAmount>
+      <cbc:TaxAmount currencyID="EUR">${formatCents(vat)}</cbc:TaxAmount>
+      <cac:TaxCategory>
+        <cbc:ID>S</cbc:ID>
+        <cbc:Percent>${vatRate}</cbc:Percent>
+        <cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme>
+      </cac:TaxCategory>
+    </cac:TaxSubtotal>
+  </cac:TaxTotal>
+
+  <cac:LegalMonetaryTotal>
+    <cbc:LineExtensionAmount currencyID="EUR">${formatCents(net)}</cbc:LineExtensionAmount>
+    <cbc:TaxExclusiveAmount currencyID="EUR">${formatCents(net)}</cbc:TaxExclusiveAmount>
+    <cbc:TaxInclusiveAmount currencyID="EUR">${formatCents(gross)}</cbc:TaxInclusiveAmount>
+    <cbc:PayableAmount currencyID="EUR">${formatCents(gross)}</cbc:PayableAmount>
+  </cac:LegalMonetaryTotal>`;
+};
+
+export function invoiceXml(invoice: Invoice): string{
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+         xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+         xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</cbc:CustomizationID>
+  <cbc:ProfileID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</cbc:ProfileID>
+  <cbc:ID>${escapeXml(invoice.number)}</cbc:ID>
+  <cbc:IssueDate>${escapeXml(invoice.issueDate)}</cbc:IssueDate>
+  <cbc:DueDate>${escapeXml(invoice.dueDate)}</cbc:DueDate>
+  <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>
+  <cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>
+  <cbc:BuyerReference>${escapeXml(invoice.buyerReference)}</cbc:BuyerReference>
+  ${sellerXml(invoice.seller)}
+  ${buyerXml(invoice.buyer)}
+  <cac:Delivery><cbc:ActualDeliveryDate>${escapeXml(invoice.deliveryDate)}</cbc:ActualDeliveryDate></cac:Delivery>
+  <cac:PaymentMeans>
+    <cbc:PaymentMeansCode>58</cbc:PaymentMeansCode>
+    <cac:PayeeFinancialAccount><cbc:ID>${escapeXml(invoice.iban)}</cbc:ID></cac:PayeeFinancialAccount>
+  </cac:PaymentMeans>
+  ${totalsXml(invoice.lines, invoice.vatRate)}
+  ${invoice.lines.map(lineXml).join("\n  ")}
+</Invoice>`;
+}
