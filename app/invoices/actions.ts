@@ -81,3 +81,18 @@ export async function finaliseInvoice(formData: FormData){
     });
     refresh();
 }
+
+export async function markAsPaid(formData: FormData){
+    if(process.env.NODE_ENV === "production") return;
+
+    const invoiceId=z.coerce.number().int().positive().parse(formData.get("invoiceId"));
+    const today=new Date().toLocaleDateString("sv-SE", {timeZone: "Europe/Berlin"});
+    const paidAt=new Date(today);
+    
+    await prisma.invoice.updateMany({
+        where: {id: invoiceId, status: "finalised"},
+        data: {status: "paid", paidAt},
+    });
+    
+    refresh();
+}
