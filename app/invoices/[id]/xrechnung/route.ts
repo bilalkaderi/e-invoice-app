@@ -1,7 +1,12 @@
+import {headers} from "next/headers";
+import {auth} from "@/lib/auth";
 import {prisma} from "@/lib/prisma";
 import {invoiceXml, formatDate} from "@/lib/xrechnung";
 
 export async function GET(request: Request, {params}: {params: Promise<{id: string}>}) {
+    const session = await auth.api.getSession({headers: await headers()});
+    if (!session) return new Response("Please log in", {status: 401});
+
     const {id} = await params;
     const invoiceId = Number(id);
     if (!Number.isInteger(invoiceId)) {

@@ -3,6 +3,7 @@
 import {prisma} from "@/lib/prisma";
 import {refresh} from "next/cache";
 import {z} from "zod";
+import { requireUser } from "@/lib/session";
 
 const invoiceSchema = z.object({
     customerId: z.coerce.number().int().positive(),
@@ -17,6 +18,7 @@ export async function createInvoice(previousState:{message:string}, formData: Fo
     if(process.env.NODE_ENV==="production"){
         return {message: "Creating invoices is disabled in this demo."}
     }
+    await requireUser();
 
     const result = invoiceSchema.safeParse({
         customerId: formData.get("customerId"),
@@ -52,6 +54,7 @@ export async function createInvoice(previousState:{message:string}, formData: Fo
 
 export async function finaliseInvoice(formData: FormData){
     if(process.env.NODE_ENV === "production") return;
+    await requireUser();
 
     const invoiceId=z.coerce.number().int().positive().parse(formData.get("invoiceId"));
     const today=new Date().toLocaleDateString("sv-SE", {timeZone: "Europe/Berlin"});
@@ -84,7 +87,8 @@ export async function finaliseInvoice(formData: FormData){
 
 export async function markAsPaid(formData: FormData){
     if(process.env.NODE_ENV === "production") return;
-
+    await requireUser();
+    
     const invoiceId=z.coerce.number().int().positive().parse(formData.get("invoiceId"));
     const today=new Date().toLocaleDateString("sv-SE", {timeZone: "Europe/Berlin"});
     const paidAt=new Date(today);
@@ -93,6 +97,6 @@ export async function markAsPaid(formData: FormData){
         where: {id: invoiceId, status: "finalised"},
         data: {status: "paid", paidAt},
     });
-    
+
     refresh();
 }
