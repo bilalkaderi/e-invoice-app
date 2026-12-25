@@ -2,6 +2,7 @@ import {connection} from "next/server";
 import {prisma} from "@/lib/prisma";
 
 import CustomerList from "@/components/CustomerList";
+
 export default async function Home() {
   await connection();
   const customers = await prisma.customer.findMany({orderBy: {name: "asc"}});
