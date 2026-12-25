@@ -50,6 +50,17 @@ export function formatDate(date: Date): string {
     return date.toISOString().slice(0, 10);
 }
 
+export function grossTotalCents(lines: InvoiceLine[], vatRate: number): number{
+    const net= netTotalCents(lines);
+    const vat= vatCents(net, vatRate);
+    const gross= net + vat;
+    return gross;
+}
+
+export function formatEuro(cents: number): string {
+    return new Intl.NumberFormat("de-DE", {style: "currency", currency: "EUR"}).format(cents / 100);
+}
+
 
 export type Invoice={
     number: string;
@@ -123,7 +134,7 @@ export function lineXml(line: InvoiceLine, index: number): string{
 export function totalsXml(lines: InvoiceLine[], vatRate: number): string{
     const net = netTotalCents(lines);
     const vat = vatCents(net, vatRate);
-    const gross = net + vat;
+    const gross = grossTotalCents(lines, vatRate);
     return `<cac:TaxTotal>
     <cbc:TaxAmount currencyID="EUR">${formatCents(vat)}</cbc:TaxAmount>
     <cac:TaxSubtotal>

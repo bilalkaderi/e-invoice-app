@@ -1,12 +1,12 @@
 import {connection} from "next/server";
 import {prisma} from "@/lib/prisma";
-
+import { grossTotalCents, formatEuro } from "@/lib/xrechnung";
 
 
 export default async function InvoicesPage(){
     await connection();
     const invoices= await prisma.invoice.findMany({
-        include: {customer: true},
+        include: {customer: true, items: true},
         orderBy: {id: "desc"},
     });
     
@@ -16,8 +16,14 @@ export default async function InvoicesPage(){
             <p>Here you can view all your invoices.</p>
 
             <ul className="mt-6 space-y-4">
-                {invoices.map((invoice)=>
-                <li key={invoice.id} className="rounded-lg border p-4">
+                {invoices.map((invoice)=>{
+                    const lines = invoice.items.map((item)=>({
+                        ...item,
+                        quantity: Number(item.quantity),
+                    }));
+                    const total= grossTotalCents(lines, lines[0]?.vatRate ?? 0);
+
+                    return (<li key={invoice.id} className="rounded-lg border p-4">
                     <p>{invoice.number ?? "Draft"}</p>
                     <p>{invoice.customer.name}</p>
                     <p>{invoice.status}</p>
@@ -27,8 +33,10 @@ export default async function InvoicesPage(){
                         </a>
                         )}
                     </p>
+                    <p>{formatEuro(total)}</p>
                 </li>
-                )}
+                );
+                })}
             </ul>
         </main>
     );
