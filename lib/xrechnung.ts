@@ -46,6 +46,10 @@ export function escapeXml(text: string): string{
         .replaceAll(">", "&gt;")
 };
 
+export function formatDate(date: Date): string {
+    return date.toISOString().slice(0, 10);
+}
+
 
 export type Invoice={
     number: string;
