@@ -1,6 +1,7 @@
 import {connection} from "next/server";
 import {prisma} from "@/lib/prisma";
 import { grossTotalCents, formatEuro } from "@/lib/xrechnung";
+import InvoiceForm from "@/components/InvoiceForm";
 
 
 export default async function InvoicesPage(){
@@ -9,11 +10,17 @@ export default async function InvoicesPage(){
         include: {customer: true, items: true},
         orderBy: {id: "desc"},
     });
+    const customers = await prisma.customer.findMany({
+        select: {id: true, name: true},
+        orderBy: {name: "asc"},
+    });
     
     return (
         <main className="p-8">
             <h1 className="text-3xl font-bold">Invoices</h1>
             <p>Here you can view all your invoices.</p>
+
+            <InvoiceForm customers={customers} />
 
             <ul className="mt-6 space-y-4">
                 {invoices.map((invoice)=>{
