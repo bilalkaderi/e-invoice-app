@@ -2,6 +2,7 @@ import {connection} from "next/server";
 import {prisma} from "@/lib/prisma";
 import { grossTotalCents, formatEuro } from "@/lib/xrechnung";
 import InvoiceForm from "@/components/InvoiceForm";
+import { finaliseInvoice } from "./actions";
 
 
 export default async function InvoicesPage(){
@@ -41,6 +42,12 @@ export default async function InvoicesPage(){
                         )}
                     </p>
                     <p>{formatEuro(total)}</p>
+                    {invoice.status === "draft" && (
+                        <form action={finaliseInvoice}>
+                            <input type="hidden" name="invoiceId" value={invoice.id} />
+                            <button className="rounded bg-blue-600 px-4 py-2 text-white">Finalise</button>
+                        </form>
+                    )}
                 </li>
                 );
                 })}

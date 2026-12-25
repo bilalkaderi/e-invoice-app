@@ -49,3 +49,35 @@ export async function createInvoice(previousState:{message:string}, formData: Fo
     refresh();
     return {message: ""};
 }
+
+export async function finaliseInvoice(formData: FormData){
+    if(process.env.NODE_ENV === "production") return;
+
+    const invoiceId=z.coerce.number().int().positive().parse(formData.get("invoiceId"));
+    const today=new Date().toLocaleDateString("sv-SE", {timeZone: "Europe/Berlin"});
+    const issueDate=new Date(today);
+    const dueDate=new Date(today);
+    dueDate.setUTCDate(dueDate.getUTCDate() + 14);
+
+    await prisma.$transaction(async (tx) => {
+        const claimed = await tx.invoice.updateMany({
+            where: {id: invoiceId, status: "draft"},
+            data: {status: "finalised", issueDate, dueDate}
+        });
+        if (claimed.count === 0) return;
+
+        
+        const invoice = await tx.invoice.findUniqueOrThrow({where: {id: invoiceId}});
+        const company = await tx.company.update({
+            where: {id: invoice.companyId},
+            data: {lastInvoiceNumber: {increment: 1}},
+        });
+        const year = today.slice(0, 4);
+        const number = `${year}-${String(company.lastInvoiceNumber).padStart(4, "0")}`;
+        await tx.invoice.update({
+            where: {id: invoiceId},
+            data: {number},            
+        });
+    });
+    refresh();
+}
