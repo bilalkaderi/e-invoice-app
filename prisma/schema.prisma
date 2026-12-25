@@ -25,8 +25,8 @@ model Customer {
 
   invoices Invoice[]
 
-  companyId Int?
-  company Company? @relation(fields: [companyId], references: [id])
+  companyId Int
+  company Company @relation(fields: [companyId], references: [id])
 }
 
 model Company {
@@ -45,8 +45,8 @@ model Company {
 
   invoices Invoice[]
 
-  userId String? @unique
-  user   User?   @relation(fields: [userId], references: [id])
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
 
   customers Customer[]
 }

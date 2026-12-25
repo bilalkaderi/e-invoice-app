@@ -1,5 +1,5 @@
 import {writeFileSync} from "node:fs";
-import {escapeXml, formatCents, lineTotalCents, vatCents, netTotalCents, totalsXml, invoiceXml, addressXml, buyerXml, sellerXml, lineXml} from "../lib/xrechnung.ts";
+import {escapeXml, formatCents, lineTotalCents, vatCents, totalsXml, invoiceXml, addressXml, buyerXml, sellerXml, lineXml} from "../lib/xrechnung.ts";
 
 const line= {description: "Website design", quantity: 10, unitPriceCents: 8000, vatRate: 19};
 const hosting = {description: "Hosting", quantity: 3, unitPriceCents: 1550, vatRate: 19};
