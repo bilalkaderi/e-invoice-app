@@ -3,16 +3,18 @@ import {prisma} from "@/lib/prisma";
 import { grossTotalCents, formatEuro } from "@/lib/xrechnung";
 import InvoiceForm from "@/components/InvoiceForm";
 import { finaliseInvoice, markAsPaid } from "./actions";
-import { requireUser } from "@/lib/session";
+import { requireCompany } from "@/lib/session";
 
 export default async function InvoicesPage(){
     await connection();
-    await requireUser();
+    const company = await requireCompany();
     const invoices= await prisma.invoice.findMany({
+        where: {companyId: company.id},
         include: {customer: true, items: true},
         orderBy: {id: "desc"},
     });
     const customers = await prisma.customer.findMany({
+        where: {companyId: company.id},
         select: {id: true, name: true},
         orderBy: {name: "asc"},
     });

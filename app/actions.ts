@@ -3,7 +3,7 @@
 import {prisma} from "@/lib/prisma";
 import {refresh} from "next/cache";
 import {z} from "zod";
-import { requireUser } from "@/lib/session";
+import { requireCompany } from "@/lib/session";
 
 const customerSchema=z.object({
     name: z.string().trim().min(1),
@@ -18,7 +18,7 @@ export async function createCustomer(previousState:{message:string}, formData: F
     if (process.env.NODE_ENV === "production") {
         return {message: "Adding customers is disabled in this demo."};
     }
-    await requireUser();
+    const company = await requireCompany();
 
     const result = customerSchema.safeParse({
         name: formData.get("name"),
@@ -33,7 +33,7 @@ export async function createCustomer(previousState:{message:string}, formData: F
     }
 
     await prisma.customer.create({
-        data: result.data
+        data: {...result.data, companyId: company.id},
     });
 
     refresh();

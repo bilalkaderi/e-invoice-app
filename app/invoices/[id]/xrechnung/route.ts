@@ -14,7 +14,7 @@ export async function GET(request: Request, {params}: {params: Promise<{id: stri
     }
 
     const invoice = await prisma.invoice.findUnique({
-        where: {id: invoiceId},
+        where: {id: invoiceId, company: {userId: session.user.id}},
         include: {company: true, customer: true, items: {orderBy: {id: "asc"}},
         },
     });

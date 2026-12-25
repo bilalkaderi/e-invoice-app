@@ -3,7 +3,7 @@
 import {prisma} from "@/lib/prisma";
 import {refresh} from "next/cache";
 import {z} from "zod";
-import { requireUser } from "@/lib/session";
+import { requireCompany } from "@/lib/session";
 
 const invoiceSchema = z.object({
     customerId: z.coerce.number().int().positive(),
@@ -18,7 +18,7 @@ export async function createInvoice(previousState:{message:string}, formData: Fo
     if(process.env.NODE_ENV==="production"){
         return {message: "Creating invoices is disabled in this demo."}
     }
-    await requireUser();
+    const company = await requireCompany();
 
     const result = invoiceSchema.safeParse({
         customerId: formData.get("customerId"),
@@ -34,8 +34,10 @@ export async function createInvoice(previousState:{message:string}, formData: Fo
     }
 
     const {customerId, deliveryDate, description, quantity, unitPrice, vatRate} = result.data;
-    const company=await prisma.company.findFirstOrThrow();
-
+    const customer = await prisma.customer.findFirst({
+        where: {id: customerId, companyId: company.id},
+    });
+    if (!customer) return {message: "Customer not found."};
 
     await prisma.invoice.create({
         data: {
@@ -54,7 +56,7 @@ export async function createInvoice(previousState:{message:string}, formData: Fo
 
 export async function finaliseInvoice(formData: FormData){
     if(process.env.NODE_ENV === "production") return;
-    await requireUser();
+    const company = await requireCompany();
 
     const invoiceId=z.coerce.number().int().positive().parse(formData.get("invoiceId"));
     const today=new Date().toLocaleDateString("sv-SE", {timeZone: "Europe/Berlin"});
@@ -64,19 +66,19 @@ export async function finaliseInvoice(formData: FormData){
 
     await prisma.$transaction(async (tx) => {
         const claimed = await tx.invoice.updateMany({
-            where: {id: invoiceId, status: "draft"},
+            where: {id: invoiceId, companyId: company.id, status: "draft"},
             data: {status: "finalised", issueDate, dueDate}
         });
         if (claimed.count === 0) return;
 
         
         const invoice = await tx.invoice.findUniqueOrThrow({where: {id: invoiceId}});
-        const company = await tx.company.update({
+        const updatedCompany = await tx.company.update({
             where: {id: invoice.companyId},
             data: {lastInvoiceNumber: {increment: 1}},
         });
         const year = today.slice(0, 4);
-        const number = `${year}-${String(company.lastInvoiceNumber).padStart(4, "0")}`;
+        const number = `${year}-${String(updatedCompany.lastInvoiceNumber).padStart(4, "0")}`;
         await tx.invoice.update({
             where: {id: invoiceId},
             data: {number},            
@@ -87,14 +89,14 @@ export async function finaliseInvoice(formData: FormData){
 
 export async function markAsPaid(formData: FormData){
     if(process.env.NODE_ENV === "production") return;
-    await requireUser();
+    const company = await requireCompany();
     
     const invoiceId=z.coerce.number().int().positive().parse(formData.get("invoiceId"));
     const today=new Date().toLocaleDateString("sv-SE", {timeZone: "Europe/Berlin"});
     const paidAt=new Date(today);
     
     await prisma.invoice.updateMany({
-        where: {id: invoiceId, status: "finalised"},
+        where: {id: invoiceId, companyId: company.id, status: "finalised"},
         data: {status: "paid", paidAt},
     });
 
