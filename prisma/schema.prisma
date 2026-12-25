@@ -24,6 +24,9 @@ model Customer {
   createdAt      DateTime @default(now())
 
   invoices Invoice[]
+
+  companyId Int?
+  company Company? @relation(fields: [companyId], references: [id])
 }
 
 model Company {
@@ -41,6 +44,11 @@ model Company {
   lastInvoiceNumber Int    @default(0)
 
   invoices Invoice[]
+
+  userId String? @unique
+  user   User?   @relation(fields: [userId], references: [id])
+
+  customers Customer[]
 }
 
 enum InvoiceStatus {
@@ -93,6 +101,8 @@ model User {
 
   @@unique([email])
   @@map("user")
+
+  company Company?
 }
 
 model Session {
