@@ -10,6 +10,7 @@ export default async function InvoicesPage(){
     const company = await requireCompany();
     const invoices= await prisma.invoice.findMany({
         where: {companyId: company.id},
+        omit: {xml: true},
         include: {customer: true, items: true},
         orderBy: {id: "desc"},
     });
