@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { JetBrains_Mono, Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { signOut } from "@/app/auth-actions";
+import NavLink from "@/components/NavLink";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const grotesk = Schibsted_Grotesk({
+  variable: "--font-grotesk",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const jetbrains = JetBrains_Mono({
+  variable: "--font-jetbrains",
   subsets: ["latin"],
 });
 
@@ -27,23 +28,29 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${grotesk.variable} ${jetbrains.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
-        <nav className="flex gap-4 border-b p-4">
-          <Link href="/">Customers</Link>
-          <Link href="/invoices">Invoices</Link>
+      <body className="flex min-h-full flex-col font-sans">
+        <header className="sticky top-0 z-10 flex min-h-16 items-center gap-6 border-b-2 border-ink bg-paper px-[clamp(1.25rem,4vw,2.5rem)] sm:min-h-[4.5rem]">
+          <Link href="/" className="text-2xl font-extrabold tracking-[-0.045em]">E-Invoice App</Link>
           {session ? (
-                <form action={signOut} className="ml-auto flex gap-4">
-                    <span>{session.user.name}</span>
-                    <button>Log out</button>
-                </form>
-            ) : (
-                <Link href="/sign-in" className="ml-auto">Log in</Link>
-            )}
-        </nav>
-        {children}
-        </body>
+            <>
+              {/* Phone: a black bar at the bottom of the screen. Larger screens: part of the header. */}
+              <nav aria-label="Main" className="fixed inset-x-0 bottom-0 flex bg-ink px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-paper sm:static sm:ml-auto sm:bg-transparent sm:p-0 sm:text-ink">
+                <NavLink href="/">Customers</NavLink>
+                <NavLink href="/invoices">Invoices</NavLink>
+              </nav>
+              <form action={signOut} className="ml-auto flex items-center gap-4 sm:ml-0 sm:border-l sm:border-line sm:pl-6">
+                <span className="hidden max-w-40 truncate font-semibold md:inline">{session.user.name}</span>
+                <button className="label min-h-11 underline-offset-4 hover:underline">Sign out</button>
+              </form>
+            </>
+          ) : (
+            <Link href="/sign-in" className="label ml-auto flex min-h-11 items-center underline-offset-4 hover:underline">Sign in</Link>
+          )}
+        </header>
+        <div className={session ? "pb-16 sm:pb-0" : ""}>{children}</div>
+      </body>
     </html>
   );
 }

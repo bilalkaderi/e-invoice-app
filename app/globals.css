@@ -1,26 +1,182 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* The look follows the WordPress theme Gradus:
+   white, black and one blue, square corners, thick black rules. */
+
+@theme {
+  --color-ink: #0b0b0c;
+  --color-paper: #ffffff;
+  --color-blue: #6eadf8;
+  --color-blue-deep: #1b5fb8;
+  --color-mist: #f2f4f7;
+  --color-line: #d9dde3;
+  --color-correct: #0f7b45;
+  --color-wrong: #b3261e;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-grotesk);
+  --font-mono: var(--font-jetbrains);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+  }
+
+  h1, h2, h3 {
+    font-weight: 700;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-blue);
+    color: var(--color-ink);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  /* Page width and spacing */
+  .page {
+    width: 100%;
+    max-width: 82rem;
+    margin-inline: auto;
+    padding: clamp(2rem, 5vw, 4rem) clamp(1.25rem, 4vw, 2.5rem) 5rem;
+  }
+
+  .page-title {
+    font-size: clamp(2.5rem, 7vw, 4.75rem);
+    line-height: 0.98;
+    letter-spacing: -0.05em;
+  }
+
+  /* Small text in the typewriter font: labels, numbers, dates */
+  .label {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* Thick black rule along the top and right edge */
+  .frame {
+    border-top: 10px solid var(--color-ink);
+    border-right: 10px solid var(--color-ink);
+  }
+
+  /* White box with a blue offset, used for forms */
+  .panel {
+    border: 2px solid var(--color-ink);
+    background: var(--color-paper);
+    box-shadow: 6px 6px 0 var(--color-blue);
+    padding: clamp(1.25rem, 4vw, 2rem);
+  }
+
+  .field {
+    display: block;
+    width: 100%;
+    min-height: 3rem;
+    border: 2px solid var(--color-ink);
+    background: var(--color-paper);
+    padding: 0.5rem 0.9rem;
+    font-size: 1rem;
+  }
+
+  .field::placeholder {
+    color: #6b7280;
+  }
+
+  .field:focus {
+    outline: none;
+    box-shadow: 4px 4px 0 var(--color-blue);
+  }
+
+  .field[aria-invalid="true"] {
+    border-color: var(--color-wrong);
+    background: #fbeeed;
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    border: 2px solid var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-paper);
+    padding: 0.5rem 1.25rem;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: background-color 140ms, color 140ms;
+  }
+
+  .button:hover {
+    background: var(--color-blue);
+    color: var(--color-ink);
+  }
+
+  .button:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .button-outline {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  .button-outline:hover {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .text-link {
+    color: var(--color-blue-deep);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .text-link:hover {
+    color: var(--color-ink);
+  }
+
+  /* Error message above a form */
+  .alert {
+    border-left: 10px solid var(--color-wrong);
+    background: #fbeeed;
+    padding: 0.75rem 1.25rem;
+    color: var(--color-wrong);
+    font-weight: 600;
+  }
+}
+
+/* The ruler on the left edge of the screen */
+@media (min-width: 1024px) {
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 5.5rem auto 0 2px;
+    width: 7px;
+    background: repeating-linear-gradient(var(--color-ink) 0 1px, transparent 1px 10px);
+  }
 }
