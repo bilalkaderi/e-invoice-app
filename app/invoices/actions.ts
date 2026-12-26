@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireCompany } from "@/lib/session";
 import { invoiceXml, formatDate } from "@/lib/xrechnung";
@@ -64,8 +65,7 @@ export async function createInvoice(previousState: { message: string }, formData
         },
     });
 
-    refresh();
-    return { message: "" };
+    redirect("/invoices");
 }
 
 export async function finaliseInvoice(formData: FormData) {

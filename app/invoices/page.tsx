@@ -1,67 +1,103 @@
+import Link from "next/link";
 import {connection} from "next/server";
 import {prisma} from "@/lib/prisma";
 import { grossTotalCents, formatEuro } from "@/lib/xrechnung";
-import InvoiceForm from "@/components/InvoiceForm";
+import StatusBars from "@/components/StatusBars";
 import { finaliseInvoice, markAsPaid } from "./actions";
 import { requireCompany } from "@/lib/session";
+
+function showDate(date: Date){
+    return date.toLocaleDateString("en-GB", {day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Berlin"});
+}
 
 export default async function InvoicesPage(){
     await connection();
     const company = await requireCompany();
-    const invoices= await prisma.invoice.findMany({
+    const rows = await prisma.invoice.findMany({
         where: {companyId: company.id},
         omit: {xml: true},
         include: {customer: true, items: true},
         orderBy: {id: "desc"},
     });
-    const customers = await prisma.customer.findMany({
-        where: {companyId: company.id},
-        select: {id: true, name: true},
-        orderBy: {name: "asc"},
+
+    const invoices = rows.map((invoice)=>{
+        const lines = invoice.items.map((item)=>({
+            ...item,
+            quantity: Number(item.quantity),
+        }));
+        return {...invoice, total: grossTotalCents(lines, lines[0]?.vatRate ?? 0)};
     });
-    
+
+    // Adds up the totals of all invoices with one status
+    const sumOf = (status: string) => invoices
+        .filter((invoice) => invoice.status === status)
+        .reduce((sum, invoice) => sum + invoice.total, 0);
+
     return (
-        <main className="p-8">
-            <h1 className="text-3xl font-bold">Invoices</h1>
-            <p>Here you can view all your invoices.</p>
+        <main className="page">
+            <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
+                <h1 className="page-title">Invoices</h1>
+                <Link href="/invoices/new" className="button">New invoice</Link>
+            </div>
 
-            <InvoiceForm customers={customers} />
+            <dl className="frame mb-14 grid gap-x-10 gap-y-6 py-7 pr-6 sm:grid-cols-[1.6fr_1fr_1fr] sm:items-end sm:p-9">
+                <div>
+                    <dt>Waiting for payment</dt>
+                    <dd className="font-mono text-[clamp(2rem,5vw,3.5rem)] leading-tight font-bold tracking-[-0.06em]">{formatEuro(sumOf("finalised"))}</dd>
+                </div>
+                <div>
+                    <dt>Paid</dt>
+                    <dd className="font-mono text-2xl font-bold tracking-[-0.04em]">{formatEuro(sumOf("paid"))}</dd>
+                </div>
+                <div>
+                    <dt>In drafts</dt>
+                    <dd className="font-mono text-2xl font-bold tracking-[-0.04em]">{formatEuro(sumOf("draft"))}</dd>
+                </div>
+            </dl>
 
-            <ul className="mt-6 space-y-4">
-                {invoices.map((invoice)=>{
-                    const lines = invoice.items.map((item)=>({
-                        ...item,
-                        quantity: Number(item.quantity),
-                    }));
-                    const total= grossTotalCents(lines, lines[0]?.vatRate ?? 0);
-
-                    return (<li key={invoice.id} className="rounded-lg border p-4">
-                    <p>{invoice.number ?? "Draft"}</p>
-                    <p>{invoice.customer.name}</p>
-                    <p>{invoice.status}</p>
-                    <p>{invoice.status !== "draft" && (
-                        <a className="text-blue-600 underline" href={`/invoices/${invoice.id}/xrechnung`} download={`${invoice.number}.xml`}>
-                            Download XRechnung
-                        </a>
-                        )}
-                    </p>
-                    <p>{formatEuro(total)}</p>
-                    {invoice.status === "draft" && (
-                        <form action={finaliseInvoice}>
-                            <input type="hidden" name="invoiceId" value={invoice.id} />
-                            <button className="rounded bg-blue-600 px-4 py-2 text-white">Finalise</button>
-                        </form>
-                    )}
-                    {invoice.status === "finalised" && (
-                        <form action={markAsPaid}>
-                            <input type="hidden" name="invoiceId" value={invoice.id} />
-                            <button className="rounded bg-blue-600 px-4 py-2 text-white">Mark as Paid</button>
-                        </form>
-                    )}
-                </li>
-                );
-                })}
-            </ul>
+            {invoices.length === 0 ? (
+                <p className="border-t-2 border-ink pt-6 text-xl">
+                    No invoices yet. <Link href="/invoices/new" className="text-link">Write your first one</Link>
+                </p>
+            ) : (
+                <ul className="border-t-2 border-ink">
+                    {invoices.map((invoice)=>(
+                        <li key={invoice.id} className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 border-b border-line py-5 lg:grid-cols-[7rem_1fr_8.5rem_9rem_17rem]">
+                            <p className="label text-blue-deep">{invoice.number ?? "No number"}</p>
+                            <div className="col-span-2 row-start-2 lg:col-span-1 lg:row-start-auto">
+                                <h2 className="text-[clamp(1.25rem,2.4vw,1.625rem)] leading-tight">{invoice.customer.name}</h2>
+                                {invoice.dueDate && invoice.status === "finalised" && (
+                                    <p className="text-[0.9375rem]">Due {showDate(invoice.dueDate)}</p>
+                                )}
+                                {invoice.paidAt && (
+                                    <p className="text-[0.9375rem]">Paid {showDate(invoice.paidAt)}</p>
+                                )}
+                            </div>
+                            <div className="justify-self-end lg:justify-self-start"><StatusBars status={invoice.status} /></div>
+                            <p className="font-mono text-lg font-bold tracking-tight tabular-nums lg:text-right">{formatEuro(invoice.total)}</p>
+                            <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2">
+                                {invoice.status !== "draft" && (
+                                    <a className="text-link" href={`/invoices/${invoice.id}/xrechnung`} download={`${invoice.number}.xml`}>
+                                        XRechnung
+                                    </a>
+                                )}
+                                {invoice.status === "draft" && (
+                                    <form action={finaliseInvoice}>
+                                        <input type="hidden" name="invoiceId" value={invoice.id} />
+                                        <button className="button">Finalise</button>
+                                    </form>
+                                )}
+                                {invoice.status === "finalised" && (
+                                    <form action={markAsPaid}>
+                                        <input type="hidden" name="invoiceId" value={invoice.id} />
+                                        <button className="button button-outline">Mark as paid</button>
+                                    </form>
+                                )}
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            )}
         </main>
     );
 }
