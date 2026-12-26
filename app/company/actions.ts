@@ -5,10 +5,7 @@ import {z} from "zod";
 import { requireUser } from "@/lib/session";
 import { redirect } from "next/navigation";
 
-// Every IBAN, rearranged as one long number, leaves a remainder of 1 when divided by 97.
-// This catches typos such as a wrong or swapped digit.
 function hasValidIbanChecksum(iban: string){
-    // Move "DE" and the check digits to the end, and write DE as numbers (D = 13, E = 14).
     const digits = iban.slice(4) + "1314" + iban.slice(2, 4);
     return BigInt(digits) % BigInt(97) === BigInt(1);
 }
@@ -37,7 +34,6 @@ export type CompanyFormState = {
 
 export async function createCompany(previousState: CompanyFormState, formData: FormData): Promise<CompanyFormState>{
     const text = (name: string) => String(formData.get(name) ?? "").trim();
-    // Removes all spaces and accepts lowercase: "de89 3704 ..." becomes "DE893704..."
     const code = (name: string) => text(name).replace(/\s/g, "").toUpperCase();
 
     const values = {

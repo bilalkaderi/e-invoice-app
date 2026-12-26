@@ -6,30 +6,46 @@ import {z} from "zod";
 import { requireCompany } from "@/lib/session";
 
 const customerSchema=z.object({
-    name: z.string().trim().min(1),
-    city: z.string().trim().min(1),
-    email: z.email(),
-    postalCode: z.string().trim().regex(/^\d{5}$/),
-    street: z.string().trim().min(1),
-    buyerReference: z.string().trim().min(1)
+    name: z.string().trim().min(1, "Please enter a name."),
+    city: z.string().trim().min(1, "Please enter a city."),
+    email: z.email("Please enter a valid email address, for example info@example.com."),
+    postalCode: z.string().trim().regex(/^\d{5}$/, "The postal code must have 5 digits."),
+    street: z.string().trim().min(1, "Please enter the street and house number."),
+    buyerReference: z.string().trim().min(1, "Please enter the buyer reference."),
 });
 
-export async function createCustomer(previousState:{message:string}, formData: FormData){
+type CustomerValues = z.infer<typeof customerSchema>;
+
+export type CustomerFormState = {
+    message: string;
+    values: Partial<CustomerValues>;
+    errors: Partial<Record<keyof CustomerValues, string[]>>;
+};
+
+export async function createCustomer(previousState: CustomerFormState, formData: FormData): Promise<CustomerFormState>{
+    const text = (name: string) => String(formData.get(name) ?? "").trim();
+
+    const values = {
+        name: text("name"),
+        email: text("email"),
+        buyerReference: text("buyerReference"),
+        street: text("street"),
+        postalCode: text("postalCode"),
+        city: text("city"),
+    };
+
     if (process.env.NODE_ENV === "production") {
-        return {message: "Adding customers is disabled in this demo."};
+        return {message: "Adding customers is disabled in this demo.", values, errors: {}};
     }
     const company = await requireCompany();
 
-    const result = customerSchema.safeParse({
-        name: formData.get("name"),
-        city: formData.get("city"),
-        email: formData.get("email"),
-        postalCode: formData.get("postalCode"),
-        street: formData.get("street"),
-        buyerReference: formData.get("buyerReference")
-    });
+    const result = customerSchema.safeParse(values);
     if(!result.success){
-        return {message: "Invalid input! Please check your entries and try again."};
+        return {
+            message: "Please correct the marked fields.",
+            values,
+            errors: z.flattenError(result.error).fieldErrors,
+        };
     }
 
     await prisma.customer.create({
@@ -37,5 +53,5 @@ export async function createCustomer(previousState:{message:string}, formData: F
     });
 
     refresh();
-    return {message: ""};
+    return {message: "", values: {}, errors: {}};
 }

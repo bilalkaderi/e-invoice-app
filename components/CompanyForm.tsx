@@ -10,7 +10,6 @@ export default function CompanyForm(){
     const [state, formAction, pending] = useActionState(createCompany, initialState);
     const {message, values, errors} = state;
 
-    // noValidate turns off the browser's own pop-ups, so all errors look the same.
     return (
         <form className="mt-4 grid max-w-xl gap-4" action={formAction} noValidate>
             {message && (
