@@ -1,6 +1,4 @@
-
 import CustomerCard from "@/components/CustomerCard";
-import CustomerForm from "@/components/CustomerForm";
 
 type Customer={
   id: number;
@@ -13,17 +11,15 @@ type CustomerListProps ={
 };
 
 export default function CustomerList({ customers }: CustomerListProps){
-    
+    if (customers.length === 0) {
+        return <p className="border-t-2 border-ink pt-6 text-xl">No customers yet. Add your first one to write an invoice.</p>;
+    }
 
     return(
-        <>
-            <CustomerForm />
-            <ul className="mt-4 space-y-3">
-        {customers.map((customer)=>(
-          <CustomerCard key={customer.id} name={customer.name} city={customer.city} />
-        ))}
-      </ul>
-      </>
-
+        <ul className="border-t-2 border-ink">
+            {customers.map((customer)=>(
+                <CustomerCard key={customer.id} name={customer.name} city={customer.city} />
+            ))}
+        </ul>
     );
 }
