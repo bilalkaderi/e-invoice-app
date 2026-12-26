@@ -1,9 +1,10 @@
 "use server";
 
-import {prisma} from "@/lib/prisma";
-import {refresh} from "next/cache";
-import {z} from "zod";
+import { prisma } from "@/lib/prisma";
+import { refresh } from "next/cache";
+import { z } from "zod";
 import { requireCompany } from "@/lib/session";
+import { invoiceXml, formatDate } from "@/lib/xrechnung";
 
 const invoiceSchema = z.object({
     customerId: z.coerce.number().int().positive(),
@@ -14,9 +15,9 @@ const invoiceSchema = z.object({
     vatRate: z.coerce.number().refine((rate) => rate === 19 || rate === 7),
 });
 
-export async function createInvoice(previousState:{message:string}, formData: FormData){
-    if(process.env.NODE_ENV==="production"){
-        return {message: "Creating invoices is disabled in this demo."}
+export async function createInvoice(previousState: { message: string }, formData: FormData) {
+    if (process.env.NODE_ENV === "production") {
+        return { message: "Creating invoices is disabled in this demo." }
     }
     const company = await requireCompany();
 
@@ -29,15 +30,15 @@ export async function createInvoice(previousState:{message:string}, formData: Fo
         vatRate: formData.get("vatRate")
     });
 
-    if(!result.success){
-        return {message: "Invalid input! Please check your entries and try again."};
+    if (!result.success) {
+        return { message: "Invalid input! Please check your entries and try again." };
     }
 
-    const {customerId, deliveryDate, description, quantity, unitPrice, vatRate} = result.data;
+    const { customerId, deliveryDate, description, quantity, unitPrice, vatRate } = result.data;
     const customer = await prisma.customer.findFirst({
-        where: {id: customerId, companyId: company.id},
+        where: { id: customerId, companyId: company.id },
     });
-    if (!customer) return {message: "Customer not found."};
+    if (!customer) return { message: "Customer not found." };
 
     await prisma.invoice.create({
         data: {
@@ -45,59 +46,82 @@ export async function createInvoice(previousState:{message:string}, formData: Fo
             customerId,
             deliveryDate: new Date(deliveryDate),
             items: {
-                create: [{description, quantity, unitPriceCents: Math.round(unitPrice * 100), vatRate}],
+                create: [{ description, quantity, unitPriceCents: Math.round(unitPrice * 100), vatRate }],
             },
         },
     });
 
     refresh();
-    return {message: ""};
+    return { message: "" };
 }
 
-export async function finaliseInvoice(formData: FormData){
-    if(process.env.NODE_ENV === "production") return;
+export async function finaliseInvoice(formData: FormData) {
+    if (process.env.NODE_ENV === "production") return;
     const company = await requireCompany();
 
-    const invoiceId=z.coerce.number().int().positive().parse(formData.get("invoiceId"));
-    const today=new Date().toLocaleDateString("sv-SE", {timeZone: "Europe/Berlin"});
-    const issueDate=new Date(today);
-    const dueDate=new Date(today);
+    const invoiceId = z.coerce.number().int().positive().parse(formData.get("invoiceId"));
+    const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+    const issueDate = new Date(today);
+    const dueDate = new Date(today);
     dueDate.setUTCDate(dueDate.getUTCDate() + 14);
 
     await prisma.$transaction(async (tx) => {
         const claimed = await tx.invoice.updateMany({
-            where: {id: invoiceId, companyId: company.id, status: "draft"},
-            data: {status: "finalised", issueDate, dueDate}
+            where: { id: invoiceId, companyId: company.id, status: "draft" },
+            data: { status: "finalised", issueDate, dueDate }
         });
         if (claimed.count === 0) return;
 
-        
-        const invoice = await tx.invoice.findUniqueOrThrow({where: {id: invoiceId}});
+
+        const invoice = await tx.invoice.findUniqueOrThrow({
+            where: { id: invoiceId },
+            include: { company: true, customer: true, items: { orderBy: { id: "asc" } } },
+        });
+
         const updatedCompany = await tx.company.update({
-            where: {id: invoice.companyId},
-            data: {lastInvoiceNumber: {increment: 1}},
+            where: { id: invoice.companyId },
+            data: { lastInvoiceNumber: { increment: 1 } },
         });
         const year = today.slice(0, 4);
         const number = `${year}-${String(updatedCompany.lastInvoiceNumber).padStart(4, "0")}`;
-        await tx.invoice.update({
-            where: {id: invoiceId},
-            data: {number},            
+
+        const xml = invoiceXml({
+            number,
+            issueDate: formatDate(issueDate),
+            dueDate: formatDate(dueDate),
+            deliveryDate: formatDate(invoice.deliveryDate),
+            buyerReference: invoice.customer.buyerReference,
+            iban: invoice.company.iban,
+            vatRate: invoice.items[0].vatRate,
+            seller: invoice.company,
+            buyer: invoice.customer,
+            lines: invoice.items.map((item) => ({
+                ...item,
+                quantity: Number(item.quantity),
+            })),
         });
+
+        await tx.invoice.update({
+            where: { id: invoiceId },
+            data: { number, xml },
+        });
+
     });
+
     refresh();
 }
 
-export async function markAsPaid(formData: FormData){
-    if(process.env.NODE_ENV === "production") return;
+export async function markAsPaid(formData: FormData) {
+    if (process.env.NODE_ENV === "production") return;
     const company = await requireCompany();
-    
-    const invoiceId=z.coerce.number().int().positive().parse(formData.get("invoiceId"));
-    const today=new Date().toLocaleDateString("sv-SE", {timeZone: "Europe/Berlin"});
-    const paidAt=new Date(today);
-    
+
+    const invoiceId = z.coerce.number().int().positive().parse(formData.get("invoiceId"));
+    const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+    const paidAt = new Date(today);
+
     await prisma.invoice.updateMany({
-        where: {id: invoiceId, companyId: company.id, status: "finalised"},
-        data: {status: "paid", paidAt},
+        where: { id: invoiceId, companyId: company.id, status: "finalised" },
+        data: { status: "paid", paidAt },
     });
 
     refresh();

@@ -40,8 +40,7 @@ export async function GET(request: Request, {params}: {params: Promise<{id: stri
     });
 
     return new Response(xml, {
-        headers: {"Content-Type": "application/xml; charset=utf-8" 
-        },
+        headers: {"Content-Type": "application/xml; charset=utf-8"},
     });
 
     

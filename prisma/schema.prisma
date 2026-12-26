@@ -65,6 +65,7 @@ model Invoice {
   dueDate      DateTime?     @db.Date
   deliveryDate DateTime      @db.Date
   paidAt       DateTime?
+  xml          String?
   createdAt    DateTime      @default(now())
 
   companyId  Int
