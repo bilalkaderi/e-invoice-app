@@ -13,6 +13,6 @@ export async function requireUser(){
 export async function requireCompany(){
     const user =await requireUser();
     const company = await prisma.company.findUnique({where: {userId: user.id}});
-    if (!company) throw new Error("This user has no company yet!");
+    if (!company) redirect("/company");
     return company;
 }
