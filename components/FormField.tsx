@@ -5,15 +5,16 @@ type FormFieldProps = {
     placeholder?: string;
     autoComplete?: string;
     defaultValue?: string;
+    minLength?: number;
     error?: string;
 };
 
-export default function FormField({label, name, type = "text", placeholder, autoComplete, defaultValue, error}: FormFieldProps){
+export default function FormField({label, name, type = "text", placeholder, autoComplete, defaultValue, minLength, error}: FormFieldProps){
     const errorId = `${name}-error`;
 
     return (
-        <div className="grid content-start gap-1">
-            <label htmlFor={name} className="font-medium">{label}</label>
+        <div className="grid content-start gap-1.5">
+            <label htmlFor={name} className="label">{label}</label>
             <input
                 id={name}
                 name={name}
@@ -21,13 +22,14 @@ export default function FormField({label, name, type = "text", placeholder, auto
                 placeholder={placeholder}
                 autoComplete={autoComplete}
                 defaultValue={defaultValue}
+                minLength={minLength}
                 required
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? errorId : undefined}
-                className={`w-full rounded border p-2 ${error ? "border-red-600 bg-red-50 text-black dark:border-red-400" : "border-gray-400"}`}
+                className="field"
             />
             {error && (
-                <p id={errorId} className="text-sm text-red-600 dark:text-red-400">{error}</p>
+                <p id={errorId} className="text-[0.9375rem] font-medium text-wrong">{error}</p>
             )}
         </div>
     );

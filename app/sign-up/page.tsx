@@ -1,10 +1,12 @@
+import Link from "next/link";
 import SignUpForm from "@/components/SignUpForm";
+import SplitFrame from "@/components/SplitFrame";
 
 export default function SignUpPage() {
   return (
-    <main className="p-8">
-      <h1 className="text-3xl font-bold">Create Your Account</h1>
-      <SignUpForm></SignUpForm>
-    </main>
+    <SplitFrame title="Create your account." lead="It takes two steps: your login first, then your company details.">
+      <SignUpForm />
+      <p className="mt-8">Already have an account? <Link href="/sign-in" className="text-link">Sign in</Link></p>
+    </SplitFrame>
   );
 }

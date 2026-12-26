@@ -1,4 +1,5 @@
 import CompanyForm from "@/components/CompanyForm";
+import SplitFrame from "@/components/SplitFrame";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { redirect } from "next/navigation";
@@ -10,11 +11,8 @@ export default async function CompanyPage(){
     if (company) redirect("/");
 
     return (
-        <main className="p-8">
-              <h1 className="text-3xl font-bold">E-Invoice App</h1>
-              <p>Welcome to the E-Invoice App! Here you can manage your electronic invoices efficiently.</p>
-              <h2 className="mt-6 text-xl font-semibold">Company</h2>
-              <CompanyForm />
-            </main>
-    )
+        <SplitFrame title="Your company." lead="These details appear on every invoice you write, so your customers know who to pay.">
+            <CompanyForm />
+        </SplitFrame>
+    );
 }

@@ -11,9 +11,9 @@ export default function CompanyForm(){
     const {message, values, errors} = state;
 
     return (
-        <form className="mt-4 grid max-w-xl gap-4" action={formAction} noValidate>
+        <form className="panel grid gap-5" action={formAction} noValidate>
             {message && (
-                <p role="alert" className="rounded border border-red-600 bg-red-50 p-3 text-red-700">
+                <p role="alert" className="alert">
                     {message}
                 </p>
             )}
@@ -23,7 +23,7 @@ export default function CompanyForm(){
             <FormField label="Contact person" name="contactName" autoComplete="name"
                 defaultValue={values.contactName} error={errors.contactName?.[0]} />
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-5 sm:grid-cols-2">
                 <FormField label="Email" name="email" type="email" autoComplete="email"
                     defaultValue={values.email} error={errors.email?.[0]} />
                 <FormField label="Phone number" name="phone" type="tel" autoComplete="tel" placeholder="+49 30 123456"
@@ -33,7 +33,7 @@ export default function CompanyForm(){
             <FormField label="Street and house number" name="street" autoComplete="street-address"
                 defaultValue={values.street} error={errors.street?.[0]} />
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-5 sm:grid-cols-2">
                 <FormField label="Postal code" name="postalCode" autoComplete="postal-code" placeholder="10115"
                     defaultValue={values.postalCode} error={errors.postalCode?.[0]} />
                 <FormField label="City" name="city" autoComplete="address-level2"
@@ -45,7 +45,7 @@ export default function CompanyForm(){
             <FormField label="IBAN" name="iban" placeholder="DE89 3704 0044 0532 0130 00"
                 defaultValue={values.iban} error={errors.iban?.[0]} />
 
-            <button className="rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-60" disabled={pending}>
+            <button className="button w-full" disabled={pending}>
                 {pending ? "Registering..." : "Register company"}
             </button>
         </form>
