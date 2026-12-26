@@ -9,9 +9,11 @@ import { invoiceXml, formatDate } from "@/lib/xrechnung";
 const invoiceSchema = z.object({
     customerId: z.coerce.number().int().positive(),
     deliveryDate: z.iso.date(),
-    description: z.string().trim().min(1),
-    quantity: z.coerce.number().positive(),
-    unitPrice: z.coerce.number().positive(),
+    items: z.array(z.object({
+        description: z.string().trim().min(1),
+        quantity: z.coerce.number().positive(),
+        unitPrice: z.coerce.number().positive(),
+    })).min(1),
     vatRate: z.coerce.number().refine((rate) => rate === 19 || rate === 7),
 });
 
@@ -21,12 +23,18 @@ export async function createInvoice(previousState: { message: string }, formData
     }
     const company = await requireCompany();
 
+    const quantities=formData.getAll("quantity");
+    const unitPrices=formData.getAll("unitPrice");
+    const items=formData.getAll("description").map((description, index)=>({
+        description,
+        quantity: quantities[index],
+        unitPrice: unitPrices[index],
+    }));
+
     const result = invoiceSchema.safeParse({
         customerId: formData.get("customerId"),
         deliveryDate: formData.get("deliveryDate"),
-        description: formData.get("description"),
-        quantity: formData.get("quantity"),
-        unitPrice: formData.get("unitPrice"),
+        items,
         vatRate: formData.get("vatRate")
     });
 
@@ -34,7 +42,7 @@ export async function createInvoice(previousState: { message: string }, formData
         return { message: "Invalid input! Please check your entries and try again." };
     }
 
-    const { customerId, deliveryDate, description, quantity, unitPrice, vatRate } = result.data;
+    const { customerId, deliveryDate, vatRate } = result.data;
     const customer = await prisma.customer.findFirst({
         where: { id: customerId, companyId: company.id },
     });
@@ -46,7 +54,12 @@ export async function createInvoice(previousState: { message: string }, formData
             customerId,
             deliveryDate: new Date(deliveryDate),
             items: {
-                create: [{ description, quantity, unitPriceCents: Math.round(unitPrice * 100), vatRate }],
+                create: result.data.items.map((item)=> ({
+                    description: item.description,
+                    quantity: item.quantity,
+                    unitPriceCents: Math.round(item.unitPrice * 100),
+                    vatRate
+                })),
             },
         },
     });
