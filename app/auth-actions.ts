@@ -60,3 +60,12 @@ export async function signOut(){
     await auth.api.signOut({headers: await headers()});
     redirect("/sign-in");
 }
+
+export async function startDemo(){
+    const email= process.env.DEMO_EMAIL;
+    const password= process.env.DEMO_PASSWORD;
+    if(!email || !password) redirect ("/sign-in");
+
+    await auth.api.signInEmail({body: {email, password}});
+    redirect("/invoices");
+}

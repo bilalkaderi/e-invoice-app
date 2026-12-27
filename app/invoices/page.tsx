@@ -1,31 +1,31 @@
 import Link from "next/link";
-import {connection} from "next/server";
-import {prisma} from "@/lib/prisma";
+import { connection } from "next/server";
+import { prisma } from "@/lib/prisma";
 import { grossTotalCents, formatEuro } from "@/lib/xrechnung";
 import StatusBars from "@/components/StatusBars";
 import { finaliseInvoice, markAsPaid } from "./actions";
 import { requireCompany } from "@/lib/session";
 
-function showDate(date: Date){
-    return date.toLocaleDateString("en-GB", {day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Berlin"});
+function showDate(date: Date) {
+    return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Berlin" });
 }
 
-export default async function InvoicesPage(){
+export default async function InvoicesPage() {
     await connection();
     const company = await requireCompany();
     const rows = await prisma.invoice.findMany({
-        where: {companyId: company.id},
-        omit: {xml: true},
-        include: {customer: true, items: true},
-        orderBy: {id: "desc"},
+        where: { companyId: company.id },
+        omit: { xml: true },
+        include: { customer: true, items: true },
+        orderBy: { id: "desc" },
     });
 
-    const invoices = rows.map((invoice)=>{
-        const lines = invoice.items.map((item)=>({
+    const invoices = rows.map((invoice) => {
+        const lines = invoice.items.map((item) => ({
             ...item,
             quantity: Number(item.quantity),
         }));
-        return {...invoice, total: grossTotalCents(lines, lines[0]?.vatRate ?? 0)};
+        return { ...invoice, total: grossTotalCents(lines, lines[0]?.vatRate ?? 0) };
     });
 
     // Adds up the totals of all invoices with one status
@@ -33,12 +33,20 @@ export default async function InvoicesPage(){
         .filter((invoice) => invoice.status === status)
         .reduce((sum, invoice) => sum + invoice.total, 0);
 
+
+    const isDemo = process.env.NODE_ENV === "production";
+
     return (
         <main className="page">
             <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
                 <h1 className="page-title">Invoices</h1>
                 <Link href="/invoices/new" className="button">New invoice</Link>
             </div>
+            {isDemo && (
+                <p className="mb-10 border-l-[10px] border-blue bg-mist px-5 py-3">
+                    This is a demo. You can look around and download the XRechnung files, but nothing is saved.
+                </p>
+            )}
 
             <dl className="frame mb-14 grid gap-x-10 gap-y-6 py-7 pr-6 sm:grid-cols-[1.6fr_1fr_1fr] sm:items-end sm:p-9">
                 <div>
@@ -61,7 +69,7 @@ export default async function InvoicesPage(){
                 </p>
             ) : (
                 <ul className="border-t-2 border-ink">
-                    {invoices.map((invoice)=>(
+                    {invoices.map((invoice) => (
                         <li key={invoice.id} className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 border-b border-line py-5 lg:grid-cols-[7rem_1fr_8.5rem_9rem_17rem]">
                             <p className="label text-blue-deep">{invoice.number ?? "No number"}</p>
                             <div className="col-span-2 row-start-2 lg:col-span-1 lg:row-start-auto">
@@ -84,13 +92,13 @@ export default async function InvoicesPage(){
                                 {invoice.status === "draft" && (
                                     <form action={finaliseInvoice}>
                                         <input type="hidden" name="invoiceId" value={invoice.id} />
-                                        <button className="button">Finalise</button>
+                                        <button className="button" disabled={isDemo}>Finalise</button>
                                     </form>
                                 )}
                                 {invoice.status === "finalised" && (
                                     <form action={markAsPaid}>
                                         <input type="hidden" name="invoiceId" value={invoice.id} />
-                                        <button className="button button-outline">Mark as paid</button>
+                                        <button className="button button-outline" disabled={isDemo}>Mark as paid</button>
                                     </form>
                                 )}
                             </div>
