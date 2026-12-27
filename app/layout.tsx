@@ -49,7 +49,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/sign-in" className="label ml-auto flex min-h-11 items-center underline-offset-4 hover:underline">Sign in</Link>
           )}
         </header>
-        <div className={session ? "pb-16 sm:pb-0" : ""}>{children}</div>
+        <div className={`flex flex-1 flex-col ${session ? "pb-16 sm:pb-0" : ""}`}>
+          {children}
+          <footer className="mt-auto border-t-2 border-ink px-[clamp(1.25rem,4vw,2.5rem)] py-4">
+            <Link href="/privacy" className="text-link inline-flex min-h-11 items-center">Privacy policy</Link>
+          </footer>
+        </div>
       </body>
     </html>
   );
