@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# E-Invoice App
 
-## Getting Started
+A web app for creating German e-invoices in the XRechnung format.
 
-First, run the development server:
+**[Try the live demo](https://e-invoice-app-five.vercel.app)** (click "Try the demo", no account needed)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+![Invoice list](screenshots/invoices.png)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Why
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Since 2025, businesses in Germany must be able to receive e-invoices.
+From 2028, almost all of them must also send them to other businesses.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Features
 
-## Learn More
+- Sign up, register a company and add customers
+- Write invoices with several items
+- Finalise an invoice: it gets the next number and its XRechnung file
+- Download the XRechnung and mark invoices as paid
+- Every user sees only their own company's data
 
-To learn more about Next.js, take a look at the following resources:
+## Technical details
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Generated invoices pass the official [KoSIT validator](https://github.com/itplr-kosit/validator)
+- Amounts are calculated in whole cents to avoid rounding errors
+- The number and the XML are saved in one database transaction
+- The XML is stored when finalising, so an invoice never changes later
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Built with
 
-## Deploy on Vercel
+Next.js, React, TypeScript, Tailwind CSS, Prisma, PostgreSQL, Better Auth, Zod, Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Limits
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+One VAT rate per invoice (19% or 7%), and hours are the only unit.
+
+## What I learned
+
+Through this project I've managed to check user input with Zod and to work with a database through Prisma, including transactions: an invoice gets its number and its XML together, or not at all. 
+I've also learned to think about visitors.The live site has a demo login, so people can try the app without account, and saving is blocked on the server, not only in the buttons.
+I'm planning to keep working on it so that i can provide a better full version for future uses, next are more units, several VAT rates and a PDF version.
+
+## Run it locally
+
+1. `npm install`
+2. Create a `.env` file with `DATABASE_URL`, `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`
+3. `npx prisma migrate dev`
+4. `npm run dev`
+
+The design is based on the WordPress theme [Gradus](https://wordpress.org/themes/gradus/).
